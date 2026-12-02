@@ -888,4 +888,62 @@ mod tests {
         // Three decades below the max: empty.
         assert_eq!(fill(191.2), 0);
     }
+
+    #[test]
+    fn format_score_uses_plain_integer_below_one_thousand() {
+        assert_eq!(format_score(0.0, false), "0");
+        assert_eq!(format_score(42.0, false), "42");
+        assert_eq!(format_score(999.0, false), "999");
+    }
+
+    #[test]
+    fn format_score_uses_k_suffix_and_trims_trailing_zero() {
+        assert_eq!(format_score(1_000.0, false), "1k");
+        assert_eq!(format_score(1_500.0, false), "1.5k");
+        // 999_999 rounds to "1000.0" at one decimal, which the trailing-zero trim
+        // then collapses to "1000k" (not "1000.0k").
+        assert_eq!(format_score(999_999.0, false), "1000k");
+    }
+
+    #[test]
+    fn format_score_uses_m_suffix_and_trims_trailing_zero() {
+        assert_eq!(format_score(1_000_000.0, false), "1M");
+        assert_eq!(format_score(2_500_000.0, false), "2.5M");
+    }
+
+    #[test]
+    fn format_score_appends_marker_for_incomplete_scores() {
+        assert_eq!(format_score(42.0, true), "42*");
+        assert_eq!(format_score(1_500.0, true), "1.5k*");
+    }
+
+    #[test]
+    fn centered_rect_fixed_centers_within_a_larger_area() {
+        let area = Rect {
+            x: 0,
+            y: 0,
+            width: 100,
+            height: 50,
+        };
+        let rect = centered_rect_fixed(40, 7, area);
+        assert_eq!(rect.width, 40);
+        assert_eq!(rect.height, 7);
+        assert_eq!(rect.x, 30);
+        assert_eq!(rect.y, 21);
+    }
+
+    #[test]
+    fn centered_rect_fixed_clamps_to_area_bounds_when_requested_size_is_larger() {
+        let area = Rect {
+            x: 5,
+            y: 5,
+            width: 20,
+            height: 10,
+        };
+        let rect = centered_rect_fixed(100, 100, area);
+        assert_eq!(rect.width, 20);
+        assert_eq!(rect.height, 10);
+        assert_eq!(rect.x, 5);
+        assert_eq!(rect.y, 5);
+    }
 }
