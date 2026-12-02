@@ -2790,6 +2790,7 @@ dependencies = [
  "serde",
  "serde-saphyr",
  "serde_json",
+ "tempfile",
  "terminal-light",
  "terminal_size",
  "tokio",
