@@ -26,8 +26,15 @@ fn cache_path_is_pr_pal() {
 // dir for the duration of the test. Mirrors the ENV_LOCK pattern in
 // src/credentials/mod.rs for the same reason: serialize access to a
 // process-wide env var across tests in this binary.
+//
+// `dirs::cache_dir()` only honors `XDG_CACHE_HOME` on Linux; on macOS it
+// always resolves to `~/Library/Caches`, so this override (and the tests
+// that rely on it) is gated to Linux to avoid touching the real user
+// cache directory on other platforms.
+#[cfg(target_os = "linux")]
 static XDG_CACHE_LOCK: Mutex<()> = Mutex::new(());
 
+#[cfg(target_os = "linux")]
 fn with_xdg_cache_home<T>(dir: &std::path::Path, body: impl FnOnce() -> T) -> T {
     let _guard = XDG_CACHE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let previous = std::env::var("XDG_CACHE_HOME").ok();
@@ -43,6 +50,7 @@ fn with_xdg_cache_home<T>(dir: &std::path::Path, body: impl FnOnce() -> T) -> T 
     result
 }
 
+#[cfg(target_os = "linux")]
 #[test]
 fn clear_cache_removes_an_existing_cache_directory() {
     let xdg_home = unique_cache_path("clear-existing");
@@ -59,6 +67,7 @@ fn clear_cache_removes_an_existing_cache_directory() {
     let _ = std::fs::remove_dir_all(&xdg_home);
 }
 
+#[cfg(target_os = "linux")]
 #[test]
 fn clear_cache_is_ok_when_directory_does_not_exist() {
     let xdg_home = unique_cache_path("clear-missing");
@@ -71,6 +80,7 @@ fn clear_cache_is_ok_when_directory_does_not_exist() {
     let _ = std::fs::remove_dir_all(&xdg_home);
 }
 
+#[cfg(target_os = "linux")]
 #[test]
 fn evict_stale_entries_returns_zero_for_a_missing_cache_directory() {
     let xdg_home = unique_cache_path("evict-missing");
@@ -81,6 +91,7 @@ fn evict_stale_entries_returns_zero_for_a_missing_cache_directory() {
     let _ = std::fs::remove_dir_all(&xdg_home);
 }
 
+#[cfg(target_os = "linux")]
 #[test]
 fn evict_stale_entries_keeps_freshly_written_entries() {
     let xdg_home = unique_cache_path("evict-fresh");
